@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   PreferenceAtom,
   Register,
@@ -10,14 +10,15 @@ import type {
   StyleMemoryStatus,
 } from '../types.js'
 import type { BrowserStyleMemoryClient } from './api.js'
+import { SamplePanel } from './SamplePanel.js'
 import { SETTINGS_STYLES } from './styles.js'
 
 export interface StyleMemorySettingsInjected {
   client: BrowserStyleMemoryClient
 }
 
-type SettingsTabProps = PropsRuntime<'settings.plugins.tab'> & StyleMemorySettingsInjected
-type Page = 'overview' | 'rules' | 'preview' | 'advanced' | 'data'
+type SettingsTabProps = PropsRuntime<'settings.section'> & StyleMemorySettingsInjected
+type Page = 'overview' | 'sample' | 'rules' | 'preview' | 'advanced' | 'data'
 
 const REGISTERS: readonly Register[] = ['default', 'technical', 'professional', 'social', 'longform']
 const REGISTER_LABELS: Record<Register, string> = {
@@ -167,7 +168,7 @@ export function StyleMemorySettingsTab({ client }: SettingsTabProps) {
     return (
       <div className="sm-page">
         <style>{SETTINGS_STYLES}</style>
-        <div className="sm-banner sm-error">无法读取 Liltloom。管理界面仅允许从 DSH 本机页面访问。{error === undefined ? '' : ` ${error}`}</div>
+        <div className="sm-banner sm-error">无法读取 Liltloom。请用启动终端里的地址打开 DSH，确认你是所有者，并检查 Web 配置是否加载了语织。{error === undefined ? '' : ` ${error}`}</div>
       </div>
     )
   }
@@ -177,6 +178,14 @@ export function StyleMemorySettingsTab({ client }: SettingsTabProps) {
 
   const renderOverview = () => (
     <div className="sm-section">
+      <div className="sm-card sm-section">
+        <strong>语织已连接 · {settings.observationState === 'learning' ? '静默学习中' : '学习未开启'}</strong>
+        <p className="sm-muted">第一次用？从旧文选一条规则保存，在「取用预览」检查效果。平时聊天，同一文体积累到 3 条合格表达后才开始推断规则。</p>
+        <div className="sm-actions">
+          <ActionButton primary onClick={() => { setPage('sample') }}>从旧文开始</ActionButton>
+          <ActionButton onClick={() => { void run(() => refresh(), '统计已更新。') }}>刷新统计</ActionButton>
+        </div>
+      </div>
       <h3>学习与取用</h3>
       <div className="sm-card">
         <div className="sm-row">
@@ -316,7 +325,7 @@ export function StyleMemorySettingsTab({ client }: SettingsTabProps) {
       </div>
       {preview === undefined ? null : (
         <div className="sm-card sm-section">
-          <div className="sm-row"><span className="sm-muted">版本 {preview.profileRevision} · {preview.selectedPreferenceIds.length} 条规则 · 约 {preview.estimatedTokens}/{preview.tokenBudget} tokens</span><ActionButton onClick={() => { void globalThis.navigator.clipboard.writeText(preview.renderedContext).then(() => { setNotice('已复制预览上下文。') }) }}>复制</ActionButton></div>
+          <div className="sm-row"><span className="sm-muted">版本 {preview.profileRevision} · {preview.selectedPreferenceIds.length} 条规则 · 约 {preview.estimatedTokens}/{preview.tokenBudget} tokens</span><ActionButton onClick={() => { void run(async () => { if (!navigator.clipboard) throw new Error('浏览器不支持复制，请手动选择下方文字。'); await navigator.clipboard.writeText(preview.renderedContext) }, '已复制预览上下文。') }}>复制</ActionButton></div>
           <pre className="sm-code">{preview.renderedContext}</pre>
         </div>
       )}
@@ -414,16 +423,22 @@ export function StyleMemorySettingsTab({ client }: SettingsTabProps) {
     <div className="sm-page" aria-busy={busy}>
       <style>{SETTINGS_STYLES}</style>
       <div className="sm-hero">
-        <div className="sm-brand"><LiltloomMark /><div><div className="sm-title"><h2>Liltloom</h2><span>语织</span></div><p className="sm-muted">悄悄学会你的表达，需要时再织进回答。</p></div></div>
+        <div className="sm-brand"><LiltloomMark /><div><div className="sm-title"><h2>语织</h2><span>Liltloom 0.3</span></div><p className="sm-muted">悄悄学会你的表达，需要时再织进回答。</p></div></div>
         <span className="sm-status" data-state={settings.observationState}><i />{settings.observationState === 'learning' ? '正在学习' : settings.observationState === 'paused' ? '已暂停' : '已关闭'}</span>
       </div>
       <div className="sm-metrics"><Metric value={status.learnedMessages} label="段表达" /><Metric value={status.preferences} label="条规则" /><Metric value={status.exemplars} label="份原文" /><Metric value={status.profileRevision} label="次演进" /></div>
       <nav className="sm-nav" aria-label="Liltloom 设置分区">
-        {([['overview', '概览'], ['rules', '规则'], ['preview', '取用预览'], ['advanced', '高级'], ['data', '数据']] as const).map(([id, label]) => <button key={id} type="button" data-active={page === id} onClick={() => { setPage(id) }}>{label}</button>)}
+        {([['overview', '概览'], ['sample', '旧文提取'], ['rules', '规则'], ['preview', '取用预览'], ['advanced', '高级'], ['data', '数据']] as const).map(([id, label]) => <button key={id} type="button" data-active={page === id} onClick={() => { setPage(id) }}>{label}</button>)}
       </nav>
       {error === undefined ? null : <div className="sm-banner sm-error" role="alert">{error}</div>}
       {notice === undefined ? null : <div className="sm-banner sm-success" role="status">{notice}</div>}
-      {page === 'overview' ? renderOverview() : page === 'rules' ? renderRules() : page === 'preview' ? renderPreview() : page === 'advanced' ? renderAdvanced() : renderData()}
+      {page === 'overview' ? renderOverview() : page === 'sample'
+        ? <SamplePanel review={rule => {
+          setDraft(rule)
+          setDraftRegister('default')
+          setPage('rules')
+          setNotice('请检查下方文字和文体，点「添加手动规则」保存。')
+        }} /> : page === 'rules' ? renderRules() : page === 'preview' ? renderPreview() : page === 'advanced' ? renderAdvanced() : renderData()}
     </div>
   )
 }

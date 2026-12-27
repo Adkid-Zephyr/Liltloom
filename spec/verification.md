@@ -1,3 +1,22 @@
+# 0.3.0 verification · 2026-12-27
+
+Local environment: macOS arm64, Node 24.24.0, pnpm 11.25.0. Build baseline: DSH 0.3.0-rc.5. The package under test used the v1 storage and export schemas.
+
+| Check | Result |
+| --- | --- |
+| Regression | DSH 0.3.0-rc.5 rejected the previous 0.2.0 tarball on its DSH peer range and rolled back the install |
+| Local checks | TypeScript, 38 Vitest checks, 3 diagnostic checks, production build |
+| DSH 0.2.2-rc.5 | Install, peers, composed Web config, real boot, Settings, extract, save and preview passed after correcting an HTTP 405 on the original channel |
+| DSH 0.3.0-rc.5 | Same Web checks passed |
+| DSH 0.4.0-rc.1 | Same Web checks passed |
+| Standalone | Opened the generated HTML in Chrome on loopback, ran the example, copied the prompt and cleared the page |
+
+Each Web check installed the same prebuilt tarball into a distinct temporary DSH Home. No peer exemption was used. In each UI the built-in 55-character example returned five suggestions. One selected rule appeared in the preview and the on-disk domain, with no example body in the domain. The CLI checker detected all three Web profiles.
+
+These checks used synthetic text and no model credentials. They do not measure a model's writing quality. Desktop, TUI, other host versions, remote listeners, Windows and Linux UI sessions were not tested in this run.
+
+---
+
 # MVP Verification Record
 
 Date: 2026-08-14 (Asia/Shanghai)

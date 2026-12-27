@@ -11,7 +11,8 @@ import type {
   StyleContextPacket,
   StyleExemplar,
 } from './types.js'
-import { estimateTokens, fingerprint } from './features.js'
+import { estimateTokens } from './features.js'
+import { fingerprint } from './fingerprint.js'
 
 interface DerivedRule {
   featureKey: string

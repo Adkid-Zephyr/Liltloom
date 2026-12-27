@@ -1,6 +1,6 @@
 # SDD Gate Status
 
-Updated: 2026-08-14
+The table below records the original MVP on 2026-08-14. See [0.3 verification](./verification.md) for the current release.
 
 | Gate | State | Evidence | Remaining condition |
 |---|---|---|---|

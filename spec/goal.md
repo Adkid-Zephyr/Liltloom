@@ -7,7 +7,7 @@ Deliver a host-portable personal writing-style memory layer that quietly turns e
 The MVP is done when all of the following are true:
 
 1. The host-neutral core exports types, schemas, deterministic learning primitives, and Style Context compilation without importing a DSH runtime package.
-2. Installing the DSH adapter on DSH `0.1.0-rc.5` starts local deterministic learning without changing ordinary model requests.
+2. Installing the DSH adapter on DSH `0.3.0-rc.5` starts local deterministic learning without changing ordinary model requests.
 3. The user can inspect, add, edit, lock, suppress, delete, export, and import style rules.
 4. The user can explicitly activate a bounded style packet; configured automatic use remains constrained to user-authored workspace rules.
 5. An optional model-facing `style_context` tool can retrieve the same packet through the shared service.

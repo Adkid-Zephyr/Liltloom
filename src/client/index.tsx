@@ -1,7 +1,8 @@
 /** DSH Web client entry: Settings page, slash popup, and activation-only dock. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { CommandUiContract, SelectOption } from '@deepseek-ai/dsh-client-ui-commands/client'
@@ -17,7 +18,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 /** Service dependencies; package dependencies are declared in package.json's dsh.client manifest. */
-export const inject = ['connection', 'slots', 'commandUi']
+export const inject = ['connection', 'slots']
 
 function options(
   active: Awaited<ReturnType<BrowserStyleMemoryClient['call']>> | null,
@@ -34,15 +35,15 @@ function options(
 }
 
 /** Mount all three native surfaces over one shared, mutation-aware client. */
-export function apply(ctx: ClientContext): void {
+export function apply(ctx: Context): void {
   const client = new BrowserStyleMemoryClient(ctx as Context)
   ctx.provide('styleMemoryUi', client)
 
-  ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
-    name: 'settings.plugins.tab',
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
     id: 'liltloom',
     order: 5,
-    label: 'Liltloom',
+    label: () => '语织 · Liltloom',
     inject: (): StyleMemorySettingsInjected => ({ client }),
   }, StyleMemorySettingsTab))
 
@@ -53,43 +54,45 @@ export function apply(ctx: ClientContext): void {
     inject: (): ActivationDockInjected => ({ client }),
   }, ActivationDock))
 
-  const command = ctx.get('commandUi') as CommandUiContract
-  ctx.effect(() => command.decorate({
-    name: 'liltloom',
-    available: (_session: ClientSessionContext) => true,
-    ui: {
-      kind: 'popupSelect',
-      options: async (session, signal) => {
-        const [active, status] = await Promise.all([
-          client.call('activation/read', { sessionId: String(session.sessionId) }, signal),
-          client.call('status/read', {}, signal),
-        ])
-        return options(active, status.settings.observationState)
-      },
-      onSelect: async (option, session) => {
-        const sessionId = String(session.sessionId)
-        if (option.id === 'off') {
-          await client.call('activation/deactivate', { sessionId })
-          return
-        }
-        if (option.id === 'pause' || option.id === 'resume') {
+  ctx.inject(['commandUi'], commandCtx => {
+    const command = commandCtx.get('commandUi') as CommandUiContract
+    commandCtx.effect(() => command.decorate({
+      name: 'liltloom',
+      available: (_session: ClientSessionContext) => true,
+      ui: {
+        kind: 'popupSelect',
+        options: async (session, signal) => {
+          const [active, status] = await Promise.all([
+            client.call('activation/read', { sessionId: String(session.sessionId) }, signal),
+            client.call('status/read', {}, signal),
+          ])
+          return options(active, status.settings.observationState)
+        },
+        onSelect: async (option, session) => {
+          const sessionId = String(session.sessionId)
+          if (option.id === 'off') {
+            await client.call('activation/deactivate', { sessionId })
+            return
+          }
+          if (option.id === 'pause' || option.id === 'resume') {
+            const status = await client.call('status/read', {})
+            await client.call('settings/update', {
+              patch: { observationState: option.id === 'pause' ? 'paused' : 'learning' },
+              expectedUpdatedAt: status.settings.updatedAt,
+            })
+            return
+          }
           const status = await client.call('status/read', {})
-          await client.call('settings/update', {
-            patch: { observationState: option.id === 'pause' ? 'paused' : 'learning' },
-            expectedUpdatedAt: status.settings.updatedAt,
+          await client.call('activation/activate', {
+            sessionId,
+            request: {
+              register: 'default',
+              depth: status.settings.deepStyleEnabled ? 'deep' : 'basic',
+            },
+            scope: option.id === 'use-session' ? 'session' : 'next-response',
           })
-          return
-        }
-        const status = await client.call('status/read', {})
-        await client.call('activation/activate', {
-          sessionId,
-          request: {
-            register: 'default',
-            depth: status.settings.deepStyleEnabled ? 'deep' : 'basic',
-          },
-          scope: option.id === 'use-session' ? 'session' : 'next-response',
-        })
+        },
       },
-    },
-  }), 'liltloom: slash popup decoration')
+    }), 'liltloom: slash popup decoration')
+  })
 }

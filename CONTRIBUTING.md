@@ -4,7 +4,7 @@ Thanks for helping improve Liltloom. Bug reports, product feedback, documentatio
 
 ## Development
 
-Requirements: Node.js `^22.19.0 || >=24` and pnpm.
+Requirements: Node.js `^24.22.3 || >=26.13.1` and pnpm 11.
 
 ```sh
 pnpm install

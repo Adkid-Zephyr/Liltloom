@@ -88,7 +88,7 @@ The optional `style_context` tool is disabled by default because adding a tool s
 
 ### Native browser UI
 
-The client bundle mounts a tab under `Settings → Plugins`, a visual `/liltloom` command surface, and an activation-only input dock. It calls a dedicated DSH Connection RPC channel. Requests and responses are schema-validated, mutations support optimistic revision checks, and the Host registers the channel with `authority: loopback`. Exemplar bodies are not requested by initial status or settings loads.
+The client bundle mounts a section under `Settings → 语织 · Liltloom`, a visual `/liltloom` command surface, and an activation-only input dock. It calls a dedicated DSH Connection RPC channel. Requests and responses are schema-validated, mutations support optimistic revision checks, and the Host registers authenticated owner-only routes on a loopback-bound Web profile. Exemplar bodies are not requested by initial status or settings loads.
 
 ### Future adapters
 

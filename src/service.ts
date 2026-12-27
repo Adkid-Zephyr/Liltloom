@@ -5,7 +5,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import { Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-session-store'
+import { SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent, UserMessage } from '@deepseek-ai/dsh-session'
 import type { Context as ToolContext } from '@deepseek-ai/cordis'
 import { analyzeStyle } from './analyzer.js'
@@ -127,6 +128,13 @@ function todayUtc(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+// 0.2.2 exposed only the synchronous bounded snapshot. Prefer async I/O on 0.3+.
+export async function readSessionRange(session: Session, start: SessionLogOffset, end = session.seq) {
+  return typeof session.readEvents === 'function'
+    ? session.readEvents(start, end)
+    : session.snapshotEvents(start, end)
+}
+
 function textOfMessage(message: UserMessage): string | undefined {
   return textFromBlocks(message.content)
 }
@@ -138,7 +146,7 @@ export default class StyleMemory extends Service {
 
   private store?: StyleMemoryStore
   private accepting = true
-  private readonly work: WorkItem[] = []
+  private readonly work: (WorkItem | { session: Session; end: number })[] = []
   private workPromise: Promise<void> | undefined
   private readonly analysisSamples: string[] = []
   private analysisPromise: Promise<void> | undefined
@@ -247,7 +255,7 @@ export default class StyleMemory extends Service {
         this.toolContext = undefined
       }, 'styleMemory.toolHost')
     })
-    this.ctx.inject(['connection'], (consumerCtx) => {
+    this.ctx.inject(['connection', 'webServer'], (consumerCtx) => {
       installStyleMemoryRpc(consumerCtx, this)
     })
   }
@@ -265,8 +273,21 @@ export default class StyleMemory extends Service {
   private scanSession(session: Session): void {
     if (session.header.origin === 'subagent') return
     const watermark = this.requireStore().getWatermark(String(session.id))?.throughSeq ?? -1
-    for (const event of session.events) {
-      if (event.seq > watermark && event.type === 'user/message') this.enqueue({ session, event })
+    // Never backfill old chats on first install or after clearing personal data.
+    if (watermark < 0 || session.seq <= Math.max(watermark + 1, session.inheritedEventCount)) return
+    // Keep replay in the same FIFO as live events so new messages cannot
+    // advance the durable watermark while an older batch is being read.
+    this.work.push({ session, end: session.seq })
+    this.workPromise ??= Promise.resolve().then(() => this.runWork())
+  }
+
+  private async replay(session: Session, end: number): Promise<void> {
+    const watermark = this.requireStore().getWatermark(String(session.id))?.throughSeq ?? -1
+    for (let from = Math.max(watermark + 1, session.inheritedEventCount); from < end; from += 128) {
+      const batch = await readSessionRange(session, SessionLogOffset(from), SessionLogOffset(Math.min(from + 128, end)))
+      for (const event of batch) {
+        if (event.type === 'user/message') await this.process({ session, event })
+      }
     }
   }
 
@@ -274,7 +295,7 @@ export default class StyleMemory extends Service {
     if (!this.accepting || item.session.header.origin === 'subagent') return
     const watermark = this.requireStore().getWatermark(String(item.session.id))?.throughSeq ?? -1
     if (item.event.seq <= watermark) return
-    if (this.work.some(queued => queued.session.id === item.session.id && queued.event.seq === item.event.seq)) return
+    if (this.work.some(queued => 'event' in queued && queued.session.id === item.session.id && queued.event.seq === item.event.seq)) return
     this.work.push(item)
     this.workPromise ??= Promise.resolve().then(() => this.runWork())
   }
@@ -285,9 +306,10 @@ export default class StyleMemory extends Service {
         const item = this.work.shift()
         if (item === undefined) break
         try {
-          await this.process(item)
+          if ('event' in item) await this.process(item)
+          else await this.replay(item.session, item.end)
         } catch (error) {
-          this.ctx.logger.warn(`style-memory: failed to process session ${String(item.session.id)} seq ${item.event.seq}: ${String(error)}`)
+          this.ctx.logger.warn(`style-memory: failed to process session ${String(item.session.id)} seq ${'event' in item ? item.event.seq : item.end}: ${String(error)}`)
         }
       }
     } finally {
@@ -313,7 +335,7 @@ export default class StyleMemory extends Service {
       return
     }
     const eligibility = nativeProseEligibility(text)
-    if (!eligibility.eligible) {
+    if (!eligibility.eligible || containsLikelySecret(text)) {
       await store.setWatermark(sessionId, item.event.seq)
       return
     }
@@ -322,13 +344,13 @@ export default class StyleMemory extends Service {
     if (item.session.header.cwd !== undefined) scopes.push({ kind: 'workspace', workspace: item.session.header.cwd })
     for (const scope of scopes) await store.addSample(scope, sample)
 
-    if (settings.deepStyleEnabled && !containsLikelySecret(text) && text.length >= 100) {
+    if (settings.deepStyleEnabled && text.length >= 100) {
       const scope: ProfileScope = item.session.header.cwd === undefined
         ? { kind: 'global' }
         : { kind: 'workspace', workspace: item.session.header.cwd }
       await store.retainExemplar(scope, sample, settings)
     }
-    if (settings.analysisEnabled && !containsLikelySecret(text)) this.queueAnalysis(text)
+    if (this.accepting && settings.analysisEnabled) this.queueAnalysis(text)
     await store.setWatermark(sessionId, item.event.seq)
   }
 
@@ -554,11 +576,20 @@ export default class StyleMemory extends Service {
       : undefined
   }
 
-  hasExplicitRequest(agent: Agent): boolean {
-    for (const event of [...agent.session.events].reverse()) {
+  async canUseTool(agent: Agent): Promise<boolean> {
+    const session = agent.session
+    const settings = this.getSettings()
+    if (!settings.modelToolEnabled || settings.invocationMode === 'disabled'
+      || this.optOutBySession.has(String(session.id))) return false
+    const workspace = session.header.cwd
+    const automatic = settings.invocationMode === 'configured-auto' && workspace !== undefined
+      && settings.autoWorkspaceGlobs.some(glob => globMatches(glob, workspace))
+    const start = SessionLogOffset(Math.max(session.inheritedEventCount, session.seq - 128))
+    for (const event of [...await readSessionRange(session, start)].reverse()) {
+      if (event.type === 'turn/end') return false
       if (event.type !== 'user/message' || event.data.source.kind !== 'user') continue
       const text = textOfMessage(event.data)
-      return text !== undefined && STYLE_EXPLICIT.test(text) && !STYLE_OPT_OUT.test(text)
+      return text !== undefined && (automatic || STYLE_EXPLICIT.test(text)) && !STYLE_OPT_OUT.test(text)
     }
     return false
   }
@@ -642,8 +673,20 @@ export default class StyleMemory extends Service {
     await this.requireStore().importData(parsed, mode)
   }
 
-  clearUserData(): Promise<void> {
-    return this.requireStore().clearUserData()
+  async clearUserData(): Promise<void> {
+    this.accepting = false
+    try {
+      if (this.analysisTimer !== undefined) clearTimeout(this.analysisTimer)
+      this.analysisTimer = undefined
+      this.analysisSamples.length = 0
+      this.work.length = 0
+      while (this.workPromise !== undefined) await this.workPromise
+      this.analysisSamples.length = 0
+      if (this.analysisPromise !== undefined) await this.analysisPromise
+      await this.requireStore().clearUserData()
+    } finally {
+      this.accepting = !this.shutdown.signal.aborted
+    }
   }
 
   sessionById(id: string): Session | undefined {

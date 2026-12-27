@@ -1,6 +1,5 @@
 /** Deterministic eligibility, register classification, and style feature extraction. */
 
-import { createHash } from 'node:crypto'
 import type { FeatureSample, Register } from './types.js'
 
 const SECRET_PATTERNS = [
@@ -16,10 +15,6 @@ const PROFESSIONAL = /(?:方案|项目|需求|交付|会议|客户|请确认|谢
 const SOCIAL = /(?:哈哈|嘿嘿|笑死|太棒了|hhh|lol|[😀-🙏])/u
 const EMOJI = /\p{Extended_Pictographic}/gu
 
-/** Stable SHA-256 hexadecimal fingerprint. */
-export function fingerprint(value: string): string {
-  return createHash('sha256').update(value).digest('hex')
-}
 /** Return the textual body of a user message, or undefined for mixed non-text input. */
 export function textFromBlocks(blocks: readonly { type: string; text?: string }[]): string | undefined {
   if (blocks.length === 0 || blocks.some(block => block.type !== 'text' || typeof block.text !== 'string')) return undefined

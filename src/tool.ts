@@ -48,12 +48,12 @@ export function installStyleContextTool(ctx: Context, service: StyleMemory): () 
       },
       render: (_args, value) => [{ type: 'text', text: value.renderedContext }],
     },
-    execute(args, execution) {
+    async execute(args, execution) {
       const agent = execution.agent
       if (agent === undefined) throw new Error('style_context requires an owning Agent session')
       const settings = service.getSettings()
       if (settings.invocationMode === 'disabled') throw new Error('STYLE_DISABLED')
-      if (settings.invocationMode === 'explicit' && !service.hasExplicitRequest(agent)) {
+      if (!await service.canUseTool(agent)) {
         throw new Error('STYLE_NOT_EXPLICITLY_REQUESTED')
       }
       const packet = service.compile({

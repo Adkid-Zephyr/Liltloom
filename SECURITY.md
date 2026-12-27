@@ -6,4 +6,4 @@ Please do not publish credentials, private conversation text, exports, or reprod
 
 Include the affected Liltloom version, host adapter and host version or commit, deployment profile, and the smallest redacted reproduction possible.
 
-The current supported line is `0.2.x`. DeepSeek Harness remains in developer preview, and compatibility of its adapter is reverified against each advertised target.
+The current supported line is `0.3.x`. DeepSeek Harness remains in developer preview, and compatibility of its adapter is reverified against each advertised target.

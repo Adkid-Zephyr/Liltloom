@@ -16,6 +16,8 @@
 
 <p align="center"><a href="#中文说明">中文说明</a> · <a href="#english">English</a> · <a href="#五分钟开始使用">安装</a> · <a href="#界面预览">界面预览</a> · <a href="./spec/manual-testing.md">人工测试</a></p>
 
+**[下载离线版](https://github.com/Adkid-Zephyr/Liltloom/releases/download/v0.3.0/liltloom.html)** · **[安装 DSH 插件](#五分钟开始使用)** · [查看 v0.3.0 更新](https://github.com/Adkid-Zephyr/Liltloom/releases/tag/v0.3.0)
+
 ## 中文说明
 
 > 你不应该每换一个模型、一个工具或一个新对话，就重新复制一遍“请模仿我的风格”。
@@ -53,7 +55,7 @@ Liltloom（语织）是一个**中文优先、由用户拥有的个人写作风�
 
 ## 界面预览
 
-以下界面来自目前维护最完整的 DeepSeek Harness adapter。Liltloom core 和数据格式不依赖 DSH，其他宿主可以使用不同的原生界面。
+以下为旧版功能示意。0.3 的入口移到「设置 → 语织 · Liltloom」，新增「旧文提取」。Liltloom core 和数据格式不依赖 DSH，其他宿主可以使用不同的原生界面。
 
 | 静默学习与取用设置 | 可检查、编辑和锁定的表达规则 |
 |---|---|
@@ -69,55 +71,84 @@ Liltloom（语织）是一个**中文优先、由用户拥有的个人写作风�
 
 ## 五分钟开始使用
 
-当前正式维护的是 **DeepSeek Harness Web adapter**。要求 Node `^22.19.0 || >=24`、pnpm，以及提供 `storage-domain` 的 DSH Web profile。
+### 只想先试试，下载一个文件
+
+**[下载语织离线版 liltloom.html](https://github.com/Adkid-Zephyr/Liltloom/releases/download/v0.3.0/liltloom.html)**。保存到电脑，用浏览器打开，点「试试示例」。也可以粘贴自己的旧文，点「提取风格」，删改后复制到常用 AI 的写作任务里。无需 DSH、Node、账号或 API Key。
+
+离线版按标点和换行估算句长，以空行分段。它只描述这次输入，无法推断你的全部风格，也不会持续学习。原文只在当前页面处理，不上传、不自动保存。复制到其他应用前请检查文字。
+
+### 已装 DeepSeek Harness，接入持续学习
+
+适用于**本机 DSH Web**。先在终端检查三个版本号。Windows 用 PowerShell，macOS 或 Linux 用终端。
+
+```sh
+node -v
+pnpm -v
+dsh --version
+```
+
+| 项目 | 语织 0.3.0 的要求 |
+|---|---|
+| DSH Web | 实测 `0.2.2-rc.5`、`0.3.0-rc.5`、`0.4.0-rc.1`。其他版本暂不声明兼容 |
+| Node | `^24.22.3 \|\| >=26.13.1`，推荐 24.x 最新补丁版 |
+| pnpm | 实测 11.25.0 |
+| 入口 | DSH 的本机 Web 配置。桌面端、TUI 和第三方远程部署未验收 |
+
+还没有环境？先装 [Node 24 LTS](https://nodejs.org/)，再按 [DSH 官方指引](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.5) 准备 CLI。全新环境可运行 `npm install -g pnpm@11 @deepseek-ai/dsh@0.3.0-rc.5`。已有 DSH 请先看下方的升级说明。
+
+**安装插件**。先退出当前 Web 进程，下载 [liltloom-0.3.0.tgz](https://github.com/Adkid-Zephyr/Liltloom/releases/download/v0.3.0/liltloom-0.3.0.tgz)。无需解压或克隆仓库。进入这个文件所在的文件夹，打开终端运行下面两行。安装时 pnpm 需要访问 npm 注册表。
+
+```sh
+dsh plugin --profile web add ./liltloom-0.3.0.tgz
+dsh --profile web
+```
+
+**验收**。打开启动终端给出的完整本机链接，左下角账号菜单 → 设置 → **语织 · Liltloom**。看到「语织已连接」后，点「从旧文开始 → 填入示例 → 提取风格」。选一条「去编辑 → 添加手动规则」，在「取用预览」点「生成预览」。看到刚才那条规则就已接通，全程不用调用模型。示例会保存你亲自添加的规则，可以在「规则」中删除。
+
+**开始使用**。在对话中输入 `/liltloom`，可选择下一次回复或整个会话。正常的模型对话沿用你的 DSH 模型设置，可能产生服务商费用。语织默认只做本地统计，小模型精炼和原文样本存储均关闭。
+
+### 从旧版升级
+
+1. 如旧版还能打开，在「数据 → 导出 JSON」保存副本。另行备份 DSH Home，JSON 只含可迁移数据。不要公开备份。
+2. 核对 DSH 版本和 Web 配置，按上方安装命令更新同名包后重启。使用旧源码路径时，先检查当前指向。若 DSH 明确提示同名冲突，可先用 `dsh plugin --profile web remove liltloom` 移除旧包，再安装新包。不要删除数据目录。
+3. 语织保留 `style_memory@1` 和 v1 导出格式。先检查规则，再按需合并导入。首次接入或清空后不会主动扫描没有学习记录的旧会话。DSH 0.1 的旧环境可继续使用 [语织 0.2.0](https://github.com/Adkid-Zephyr/Liltloom/releases/tag/v0.2.0)。
+
+### 没看到语织，先查这里
+
+可下载 [liltloom-check.mjs](https://github.com/Adkid-Zephyr/Liltloom/releases/download/v0.3.0/liltloom-check.mjs)，在文件所在目录运行 `node liltloom-check.mjs`，检查工具版本与 Web 配置中是否包含插件和存储服务。它不安装软件，不输出配置正文。最后仍要在设置中确认连接。
+
+| 现象 | 处理 |
+|---|---|
+| 找不到 node、pnpm 或 dsh | 先安装缺失的工具，再重新打开终端。Windows 遇到脚本策略报错可用 `pnpm.cmd` 和 `dsh.cmd` |
+| 找不到 .tgz | 检查文件是否被解压或改名。可用带引号的完整路径替换 `./liltloom-0.3.0.tgz`。GitHub 的 Source code ZIP 是源码 |
+| incompatible 或安装被拒绝 | 对照版本表，检查是否还在安装语织 0.2.0。请保留 DSH 的兼容性检查 |
+| 安装成功但看不到设置 | 安装与启动都要用 `--profile web`，重启后刷新页面，去账号菜单的设置找语织。可运行 `dsh plugin --profile web peers check` |
+| 403、405 或无法读取 | 用终端新打印的完整链接在本机打开。确认是新版包，退出旧进程并刷新页面。语织管理仅支持本机监听、未启用额外远程域名的所有者会话 |
+| 一开始没有规则 | 静默学习要同一文体至少 3 条合格表达，达到阈值才会生成对应规则。也可用「旧文提取」直接挑一条，保存后检查预览 |
+
+仍有问题？提交 [Issue](https://github.com/Adkid-Zephyr/Liltloom/issues/new/choose)，附系统、三个版本号、卡住的步骤和脱敏后的错误。不要贴启动链接、令牌、完整配置或聊天内容。
+
+### 从源码开发
 
 ```sh
 git clone https://github.com/Adkid-Zephyr/Liltloom.git
 cd Liltloom
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run check
-dsh plugin --profile web add "$PWD"
-dsh --profile web --dump-config
-dsh --profile web
-```
-
-启动后打开 **设置 → 插件 → Liltloom**。建议第一次按这个顺序体验：
-
-1. 在“概览”确认自动学习已开启、取用模式为“显式”；
-2. 正常输入几段你本人写的中文，不需要专门喂样本；
-3. 到“规则”查看学到的偏好，也可以补一条人工规则并锁定；
-4. 到“预览”检查即将交给 AI 的 Style Context Packet；
-5. 仅在需要模仿自己时激活风格，完成后关闭；
-6. 到“数据”导出 JSON，确认数据可以由你带走和编辑。
-
-完整逐步验收见 [人工测试指南](./spec/manual-testing.md)。也可以从 [GitHub Releases](https://github.com/Adkid-Zephyr/Liltloom/releases) 下载构建好的 tarball。
-
-### 从 DeepSeek Harness 源码运行
-
-如果你正在 DSH 源码仓库内调试，把上面的 `dsh` 换成仓库中的 `pnpm dsh`：
-
-```sh
-pnpm dsh plugin --profile web add /absolute/path/to/Liltloom
-pnpm dsh --profile web --dump-config
-pnpm dsh --profile web
-```
-
-也可以自行打包安装：
-
-```sh
 pnpm pack
-dsh plugin --profile web add /absolute/path/to/liltloom-0.2.0.tgz
+dsh plugin --profile web add ./liltloom-0.3.0.tgz
 ```
 
-当前 adapter 按 DSH `0.1.0-rc.5` 生命周期设计，并使用公开的 `0.1.0-rc.6` 包完成构建测试。manifest 将宿主 API 标为 optional peers，只是为了避免 profile 的 pnpm 将宿主内建包误报为缺失依赖；运行时仍需要对应服务。
+构建产物包括 `lib/liltloom.html`。完整验收见[人工测试](./spec/manual-testing.md)。
 
 ## 日常使用
 
 ### 原生设置界面
 
-打开 **设置 → 插件 → Liltloom**，可以管理：
+打开 **设置 → 语织 · Liltloom**，可以管理：
 
 - **概览**：学习状态、取用模式、Agent 接口和高阶功能授权；
+- **旧文提取** 可在本页预览建议，确认后只保存选定的规则；
 - **规则**：搜索、新增、内联编辑、锁定、忽略和二次确认删除；
 - **预览**：真正激活前检查完整、有界的 Style Context Packet；
 - **高阶**：维护自我描述与保留策略；原文样本只在主动读取时加载；
@@ -212,14 +243,14 @@ Liltloom 是风格记忆层，不是只为某一个 Harness 写的插件：
 | `liltloom/core` | 数据模型、原生文本资格检查、特征提取、确定性规则、Style Context 编译、可移植 JSON schema | 无 DSH 运行时依赖 |
 | `liltloom/adapters/dsh` | DSH 会话事件、`storage-domain`、动态上下文、命令、tool、RPC 与原生设置界面 | DeepSeek Harness |
 
-“可移植”描述的是协议和核心边界，不是假装所有宿主都已经完成。`0.2.0` 只有 DSH adapter 达到可安装、可测试状态；后续 adapter 应复用同一份 portable export 和 Style Context Packet。
+“可移植”描述的是协议和核心边界，不是假装所有宿主都已经完成。`0.3.0` 只有 DSH adapter 达到可安装、可测试状态；后续 adapter 应复用同一份 portable export 和 Style Context Packet。
 
 目前提供四层调用方式：
 
 1. `liltloom/core`：供其他宿主 adapter 复用的 TypeScript 核心；
 2. `ctx.styleMemory`：供受信任 DSH 插件调用，提供 query、compile、activate、CRUD 和 export/import；
 3. `style_context` model tool：默认不注册，用户执行 `/liltloom tool on` 后才出现；
-4. `/liltloom-rpc`：仅供 loopback 原生 Web 客户端调用的结构化通道，不是公开远程 HTTP API。
+4. `/api/liltloom/*` 仅供 DSH 认证的本机 Web 所有者管理语织。
 
 这些接口最终使用同一套编译器、授权规则和 token 上限。在 `explicit` 模式下，model tool 只有在当前用户消息明确要求“按我的风格写”时才会成功。
 
@@ -259,7 +290,7 @@ The base mode stores aggregate features and rules rather than full conversation 
 
 Chinese is the product’s primary language today: the deterministic extractor covers CJK punctuation, sentence rhythm, paragraphing, lists, and headings; the native settings UI and default generated rules are Chinese-first. The core protocol remains Unicode- and host-agnostic, so Chinese-first does not mean Chinese-only.
 
-DeepSeek Harness is the first maintained and currently best-supported adapter—not Liltloom’s product boundary. See [Five-minute setup](#五分钟开始使用), [data formats](#数据存在形式), [screenshots](#界面预览), and the [manual test guide](./spec/manual-testing.md).
+Download the standalone HTML from the release for local, one-off analysis. For ongoing learning, install the prebuilt tarball in a supported local DeepSeek Harness Web profile. See [Five-minute setup](#五分钟开始使用), [data formats](#数据存在形式), [screenshots](#界面预览), and the [manual test guide](./spec/manual-testing.md).
 
 ## 社区 / Community
 

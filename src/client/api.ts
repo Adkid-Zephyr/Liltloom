@@ -4,6 +4,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
 import {
   STYLE_MEMORY_RPC_CHANNEL,
+  STYLE_MEMORY_RPC_PREFIX,
   type StyleMemoryRpcClient,
   type StyleMemoryRpcEndpoint,
   type StyleMemoryRpcRequest,
@@ -51,7 +52,7 @@ export class BrowserStyleMemoryClient implements StyleMemoryRpcClient {
   ): Promise<StyleMemoryRpcResponse<K>> {
     const result = await this.connection.rpc.call(
       STYLE_MEMORY_RPC_CHANNEL,
-      endpoint,
+      STYLE_MEMORY_RPC_PREFIX + endpoint,
       request,
       signal,
     ) as StyleMemoryRpcResult<StyleMemoryRpcResponse<K>>

@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Domain, KvTable } from '@deepseek-ai/dsh-storage-domain'
-import { fingerprint } from './features.js'
+import { fingerprint } from './fingerprint.js'
 import { deriveRules, inferredPreferenceId, materializeRule } from './compiler.js'
 import { styleMemoryDomainSpec } from './dsh-domain.js'
 import type {

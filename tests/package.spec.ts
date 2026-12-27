@@ -14,7 +14,7 @@ describe('Liltloom package manifest', () => {
     expect(manifest.exports['./adapters/dsh']).toMatchObject({ default: './lib/index.js' })
     expect(manifest.exports['./client']).toMatchObject({ default: './lib/client.js' })
     expect(manifest.dsh.client).toMatchObject({ platform: 'web' })
-    expect(manifest.dsh.client?.inject).toContain('@deepseek-ai/dsh-client-ui-settings-plugins')
+    expect(manifest.dsh.client?.inject).toContain('@deepseek-ai/dsh-client-ui-settings')
   })
 
   it('loads the framework-neutral core surface directly', async () => {

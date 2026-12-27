@@ -1,18 +1,18 @@
 # Liltloom Manual Testing Guide
 
-Status: MVP v1
+Status: 0.3.0
 
 This guide separates a fast keyless smoke test from the tests that require a configured model. Use a fresh DSH Web profile when validating a release package.
 
 ## 1. Install and start
 
-From the DeepSeek Harness repository:
+With a supported DSH CLI on PATH and the release package downloaded:
 
 ```sh
-export DSH_HOME=/tmp/liltloom-manual
-pnpm dsh plugin --profile web add /absolute/path/liltloom-0.2.0.tgz
-pnpm dsh plugin --profile web peers check
-pnpm dsh --profile web --port 0
+export DSH_HOME="$(mktemp -d)"
+dsh plugin --profile web add /absolute/path/liltloom-0.3.0.tgz
+dsh plugin --profile web peers check
+dsh --profile web --port 0
 ```
 
 Pass when peer checking reports no issues and DSH prints a loopback URL. Open that URL, complete the initial DSH notice, and skip API-key setup if running keyless.
@@ -21,11 +21,15 @@ Pass when peer checking reports no issues and DSH prints a loopback URL. Open th
 
 ### Discover the native UI
 
-1. Open `Settings → Plugins`.
-2. Select the `Liltloom` tab.
-3. Confirm the two-thread mark, `Liltloom / 语织` identity, compact metrics, and five sections: `概览`, `规则`, `取用预览`, `高级`, `数据`.
+1. Open `Account menu → Settings`.
+2. Select the `语织 · Liltloom` section.
+3. Confirm the two-thread mark, `Liltloom / 语织` identity, compact metrics, and six sections: `概览`, `旧文提取`, `规则`, `取用预览`, `高级`, `数据`.
 
 Expected: the status is `正在学习`; there is no Liltloom badge or dock in an ordinary empty conversation.
+
+### Try a sample
+
+Open 旧文提取, fill the example, and extract five suggestions. Before saving a rule, verify the rule count stays at zero. Review the first suggestion, add it, then generate a preview. Check that it contains the chosen rule and no sample text. Remove the test rule before checking learning.
 
 ### Check safe defaults
 

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>语织 · 我的写作风格卡</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f8f4;color:#1a2340;font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1140px;margin:auto;padding:36px 5vw 26px}header,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #dcdeda;padding-bottom:17px}header strong{display:flex;align-items:center;gap:9px;font-size:19px}
+svg{width:36px}small,footer,.meta{font-size:13px;color:#59617a}h1{font-size:clamp(32px,5vw,52px);line-height:1.22;margin:44px 0 14px;letter-spacing:-.035em}
+h1 span{color:#445ac7}p{margin:0 0 28px;color:#555e78}article{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+section{background:white;padding:24px;border:1px solid #e1e2e7;border-radius:19px;min-width:0}
+section+section{background:#eef0fc;border-color:#dce0f4}h2{font-size:18px;margin:0}b{font:600 13px system-ui;color:#475fc7;padding-right:6px}
+textarea{font:16px/1.9 inherit;font-family:inherit;font-size:16px;line-height:1.9;width:100%;background:transparent;color:inherit;resize:vertical;margin:17px 0 11px;padding:14px 1px;border:0;border-top:1px solid #dcdfea;border-bottom:1px solid #dcdfea;border-radius:0;min-height:260px}
+textarea::placeholder{color:#747c91}button{border:none;padding:11px 17px;border-radius:10px;background:#4057bc;color:white;font:600 15px system-ui;cursor:pointer}
+button:hover:enabled{background:#253eac}button:disabled{opacity:.45;cursor:default}button.plain{background:transparent;color:#4057bc;padding:7px 0}button.plain:hover:enabled{background:transparent;text-decoration:underline}
+:focus-visible{outline:3px solid #8597ff;outline-offset:4px}#message{min-height:28px;margin:14px 0;color:#364fae}footer{border-top:1px solid #dcdeda;padding-top:16px}
+@media(max-width:760px){main{padding:20px 16px}article{grid-template-columns:1fr}section{padding:18px}textarea{min-height:170px}h1{margin-top:27px}p{font-size:15px}footer{gap:3px}}
+</style>
+<main>
+<header><strong><svg viewBox="0 0 36 36" fill="none" stroke="#5168d8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 10c7 0 7 16 13 16s6-16 13-16M5 26c7 0 7-16 13-16s6 16 13 16"/></svg>语织 Liltloom</strong><small>离线版　/　0.3</small></header>
+<h1>让 AI 读懂<span>你的写作习惯</span></h1>
+<p>贴一段自己的旧文，看看句子有多长、哪里爱换行。把你认同的习惯带进下一次写作。</p>
+<article>
+<section>
+<div class="row"><h2><label for="sample"><b>01</b> 你的旧文</label></h2><button class="plain" id="example">试试示例</button></div>
+<textarea id="sample" autocomplete="off" spellcheck="false" placeholder="选一段有代表性的文字，至少 30 字。用空行分段。请先去除私人信息。"></textarea>
+<div class="row"><small id="length"></small><button class="plain" id="clear">清空</button><button id="analyze">提取风格 →</button></div>
+</section>
+<section id="results">
+<div class="row"><h2><label for="draft"><b>02</b> 风格提示词</label></h2><small id="stats"></small></div>
+<textarea id="draft" disabled autocomplete="off" spellcheck="false" placeholder="这里会生成一份能改、能复制的提示词。它只描述这一段文字，不代表你所有的写作风格。"></textarea>
+<div class="row"><small>删掉不像你的那几句</small><button id="copy" disabled>复制提示词</button></div>
+</section>
+</article>
+<div id="message" role="status"></div>
+<footer><span>只在本页处理，不上传、不调用模型、不自动保存。</span><span>按句末标点或换行断句，空行分段。</span></footer>
+</main>
+<!-- app -->
+</html>

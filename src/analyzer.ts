@@ -6,6 +6,12 @@ import type { TokenUsage } from '@deepseek-ai/dsh-llm'
 import { analysisProposalSchema } from './schemas.js'
 import type { PreferenceAtom, Register } from './types.js'
 
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    liltloom: { kind: 'liltloom' }
+  }
+}
+
 export interface AnalysisRoute {
   provider: string
   model: string
@@ -56,7 +62,7 @@ export async function analyzeStyle(
   const framed = samples.map((sample, index) => `<sample index="${index + 1}">\n${sample}\n</sample>`).join('\n\n')
   const message = createUserMessage({
     content: [{ type: 'text', text: framed }],
-    source: { kind: 'plugin', plugin: 'liltloom' },
+    source: { kind: 'liltloom' },
   })
   const assembler = new BlockAssembler()
   for await (const chunk of ctx.llm.stream({

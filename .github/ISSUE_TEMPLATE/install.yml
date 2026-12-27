@@ -1,0 +1,32 @@
+name: 语织安装或连接问题
+description: 反馈离线版或 DeepSeek Harness Web 的问题
+title: "[安装] "
+body:
+  - type: markdown
+    attributes:
+      value: 请勿粘贴完整启动链接、密钥、配置、聊天记录或个人路径。
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 卡在哪一步？
+      options:
+        - 离线 HTML
+        - 下载或安装
+        - 启动 DSH
+        - 找不到语织
+        - 无法连接
+        - 学习、预览或使用
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 系统及版本
+      description: 操作系统、语织版本、浏览器。如使用 DSH，请附 node -v、pnpm -v、dsh --version 的结果。
+  - type: textarea
+    id: details
+    attributes:
+      label: 操作步骤、预期和实际结果
+      description: 如有报错，只摘录脱敏后的错误信息。
+    validations:
+      required: true

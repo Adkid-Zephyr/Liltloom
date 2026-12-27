@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ActivationSet } from '../types.js'
 import type { BrowserStyleMemoryClient } from './api.js'
 import { DOCK_STYLES } from './styles.js'

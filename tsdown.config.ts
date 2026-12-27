@@ -12,7 +12,7 @@ const externals = [
   '@deepseek-ai/dsh-client-web-react',
 ] as const
 
-export default defineConfig({
+export default defineConfig([{
   name: `${pluginId}/client`,
   entry: { client: 'src/client/index.tsx' },
   outDir: 'lib',
@@ -33,4 +33,14 @@ export default defineConfig({
     footer: 'return module.exports; } });',
     intro: 'var module = { exports: {} }; var exports = module.exports;',
   },
-})
+}, {
+  name: 'liltloom/offline',
+  entry: { standalone: 'offline/main.ts' },
+  outDir: 'lib/offline',
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2022',
+  dts: false,
+  clean: false,
+  outputOptions: { entryFileNames: 'standalone.js' },
+}])

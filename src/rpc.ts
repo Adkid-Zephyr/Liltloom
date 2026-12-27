@@ -1,10 +1,10 @@
 /** Loopback-only structured RPC surface used by the native DSH client UI. */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { RpcResult } from '@deepseek-ai/dsh-host-apiproxy/api'
-import type {} from '@deepseek-ai/dsh-client-connection'
+import type { ConnectionRpcResult as RpcResult } from '@deepseek-ai/dsh-client-connection'
+import type {} from '@deepseek-ai/dsh-host-webserver'
 import { z } from 'zod'
-import { STYLE_MEMORY_RPC_CHANNEL, type StyleMemoryRpcEndpoint } from './rpc-contract.js'
+import { STYLE_MEMORY_RPC_CHANNEL, STYLE_MEMORY_RPC_PREFIX, type StyleMemoryRpcEndpoint } from './rpc-contract.js'
 import type StyleMemory from './service.js'
 
 const registerSchema = z.enum(['default', 'technical', 'professional', 'social', 'longform'])
@@ -104,7 +104,7 @@ function assertRevision(expected: number | undefined, actual: number): RpcResult
 /** Create a transport-independent handler for tests and Connection registration. */
 export function createStyleMemoryRpcHandler(service: StyleMemory) {
   return async (rawEndpoint: string, rawPayload: unknown): Promise<RpcResult<unknown>> => {
-    if (!(rawEndpoint in payloadSchemas)) {
+    if (!Object.hasOwn(payloadSchemas, rawEndpoint)) {
       return { ok: false, error: { code: 'bad-request', message: 'Unknown Liltloom endpoint.', details: { issues: [] } } }
     }
     const endpoint = rawEndpoint as StyleMemoryRpcEndpoint
@@ -202,11 +202,37 @@ export function createStyleMemoryRpcHandler(service: StyleMemory) {
   }
 }
 
-/** Register the dedicated channel under Connection's loopback trust fence. */
+// Exact Fetch routes are authenticated and owner-only in DSH Connection. This
+// avoids the broken provider-scoped webServer lookup in 0.2.2's rpc.handle.
 export function installStyleMemoryRpc(ctx: Context, service: StyleMemory): void {
-  ctx.connection.rpc.handle(
-    STYLE_MEMORY_RPC_CHANNEL,
-    createStyleMemoryRpcHandler(service),
-    { authority: 'loopback' },
-  )
+  const handle = createStyleMemoryRpcHandler(service)
+  for (const endpoint of Object.keys(payloadSchemas)) {
+    const method = STYLE_MEMORY_RPC_PREFIX + endpoint
+    const envelope = z.object({
+      type: z.literal('client-request'),
+      rpcId: z.string().min(1).max(128),
+      method: z.literal(method),
+      payload: z.unknown(),
+    }).strict()
+    ctx.connection.fetch.register({
+      path: STYLE_MEMORY_RPC_CHANNEL + '/' + method,
+      methods: ['POST'],
+      requestBody: 'buffered',
+      async fetch(request) {
+        if (ctx.connection.allowsRemoteAuthorities || !['127.0.0.1', '::1', 'localhost'].includes(ctx.webServer.host)) {
+          return new Response('Local Web profile required', { status: 403 })
+        }
+        if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json') {
+          return new Response(null, { status: 415 })
+        }
+        const parsed = envelope.safeParse(await request.json().catch(() => null))
+        if (!parsed.success) return new Response(null, { status: 400 })
+        request.signal.throwIfAborted()
+        const result = await handle(endpoint, parsed.data.payload)
+        return Response.json({ type: 'server-response', rpcId: parsed.data.rpcId, result }, {
+          headers: { 'cache-control': 'no-store' },
+        })
+      },
+    })
+  }
 }

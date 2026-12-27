@@ -14,7 +14,8 @@ import type {
   StyleQuery,
 } from './types.js'
 
-export const STYLE_MEMORY_RPC_CHANNEL = '/liltloom-rpc'
+export const STYLE_MEMORY_RPC_CHANNEL = '/api'
+export const STYLE_MEMORY_RPC_PREFIX = 'liltloom/'
 
 export interface StyleMemoryRpcMethods {
   'status/read': { request: Record<string, never>; response: StyleMemoryStatus }

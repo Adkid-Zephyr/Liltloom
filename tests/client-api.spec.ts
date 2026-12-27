@@ -19,7 +19,7 @@ describe('browser Liltloom RPC client', () => {
     expect(listener).not.toHaveBeenCalled()
     await client.call('settings/update', { patch: { observationState: 'paused' } })
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(call).toHaveBeenNthCalledWith(1, '/liltloom-rpc', 'status/read', {}, undefined)
+    expect(call).toHaveBeenNthCalledWith(1, '/api', 'liltloom/status/read', {}, undefined)
   })
 
   it('turns structured business failures into client errors', async () => {

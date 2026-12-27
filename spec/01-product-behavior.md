@@ -135,3 +135,9 @@ Status: MVP v1 implemented
 `UX-005` — Users MUST be able to preview the exact bounded context packet that would be applied.
 
 `UX-006` — User controls MUST expose invocation mode, workspace automatic use, model-tool enablement, analysis state, Deep Style state, self-context use, and observation pause independently. Analysis route/resource ceilings are deployment configuration and must be visible in status/documentation.
+
+## 0.3 explicit sample review
+
+A user may paste a draft in Settings or in the self-contained offline HTML. Both use the same deterministic analysis and reject likely secrets, code, quotations and unsuitable lengths. No remote model, telemetry or durable raw text is needed. Only a rule explicitly reviewed and added in Settings is sent to the Host. The offline page holds an editable prompt in memory until reset or page exit.
+
+Session recovery uses the last committed watermark and reads at most 128 events per batch. It skips inherited events and never backfills a session with no watermark. Clearing memory removes the watermark, so opening an old session alone cannot repopulate it.

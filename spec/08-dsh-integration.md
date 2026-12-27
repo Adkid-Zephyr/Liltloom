@@ -4,7 +4,7 @@ Status: MVP v1 verified
 
 ## Compatibility baseline
 
-This design was checked against DeepSeek Harness `0.1.0-rc.5`, repository commit `47f943859bef60e4160492346772ded9b24f765a` dated 2026-08-13.
+The build baseline is DeepSeek Harness `0.3.0-rc.5` at `42235f1263a2e7bd2e07617d27f498dcbb77a261`. The package enumerates tested Web targets in `engines.dsh`.
 
 DSH is in developer preview. Every supported DSH release or commit MUST pass the compatibility contract before the plugin advertises support.
 
@@ -17,10 +17,10 @@ DSH is in developer preview. Every supported DSH release or commit MUST pass the
 | Expose internal API | Cordis context service `ctx.styleMemory` | Definition/provider/consumer boundary remains stable even if packages later split. |
 | Make an activated packet model-visible | `ctx.systemPrompt.context()` dynamic context | Use a bounded packet snapshot; DSH records the resulting user-role runtime context for replay. |
 | Optional Agent call | DSH tool consumer over `ctx.styleMemory` | Tool result follows normal durable tool-call/result behavior. Registration is a separate setting. |
-| Native settings UI | `dsh.client` + `settings.plugins.tab` | Five views reuse the Host service through a private loopback RPC channel. |
+| Native settings UI | `dsh.client` + `settings.section` | Six views reuse the Host service through a private loopback RPC channel. |
 | Human command surface | `/liltloom` + `commandUi.decorate` | Argument commands remain available; the bare command opens a visual action panel without forcing a model turn. |
 | Active-state feedback | input dock slot | Mounts and polls only while an activation exists; deactivation removes the surface. |
-| Client/Host transport | `connection.rpc.handle('/liltloom-rpc')` | Structured schema-validated RPC registered with `authority: loopback`; not a public remote API. |
+| Client/Host transport | `connection.fetch.register` | Exact POST routes under `/api/liltloom/` require the authenticated owner and a local Web listener. The request method must match its route. |
 
 ## Critical ordering constraint
 
@@ -53,7 +53,7 @@ session/event(user/message)
 
 `DSH-006` — The `session/event` listener MUST NOT await analysis, provider calls, or durable sidecar writes.
 
-`DSH-007` — Durable recovery MUST store only per-session watermark state, not queued raw message text. Startup rescans already loaded live sessions above that watermark.
+`DSH-007` — Durable recovery MUST store only per-session watermark state, not queued raw message text. Startup rescans previously observed live sessions above that watermark.
 
 `DSH-008` — The watermark advances only after the corresponding mutation is durably committed or the event is durably classified as ineligible.
 

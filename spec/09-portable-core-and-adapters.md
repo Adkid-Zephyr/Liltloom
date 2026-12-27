@@ -46,6 +46,6 @@ A conforming adapter MUST:
 
 | Adapter | Status | Entry point |
 |---|---|---|
-| DeepSeek Harness Web | Maintained; compatibility tested against `0.1.0-rc.5..rc.6` | package root or `liltloom/adapters/dsh` |
+| DeepSeek Harness Web | Maintained; compatibility tested against `0.2.2-rc.5, 0.3.0-rc.5, 0.4.0-rc.1` | package root or `liltloom/adapters/dsh` |
 
 Other adapters are roadmap candidates, not current compatibility claims.
